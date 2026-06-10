@@ -26,6 +26,7 @@ _STT_SUMMARY_DEFAULT = ("Local Whisper", "faster_whisper", "run 'hermes tools' â
 _BROWSER_MISSING_HINTS = {
     "Browserbase": "BROWSERBASE_API_KEY/BROWSERBASE_PROJECT_ID",
     "Browser Use": "BROWSER_USE_API_KEY",
+    "Notte": "NOTTE_API_KEY",
     "Local browser": "Chromium: run 'hermes pm install chromium'"}
 _BROWSER_MISSING_DEFAULT = "Chromium (run 'hermes pm install chromium'), or configure Browser Use or Browserbase"
 _WEB_MISSING = ("EXA_API_KEY, PARALLEL_API_KEY, FIRECRAWL_API_KEY/FIRECRAWL_API_URL, TAVILY_API_KEY, "
@@ -110,7 +111,7 @@ def _web_row(config, feats):
 
 
 def _browser_row(config, feats):
-    # Browser tools (local Chromium, Lightpanda, Browserbase, Browser Use, or Firecrawl)
+    # Browser tools (local Chromium, Lightpanda, Browserbase, Browser Use, Firecrawl, or Notte)
     hint = _BROWSER_MISSING_HINTS.get(feats.browser.current_provider, _BROWSER_MISSING_DEFAULT)
     return _managed_or_provider_row(feats.browser, "Browser Automation", "Nous Browser Use", hint)
 

@@ -42,6 +42,7 @@ _SHOW_CONFIG_API_KEYS = (
     ("PERPLEXITY_API_KEY", "Perplexity"),
     ("BROWSERBASE_API_KEY", "Browserbase"),
     ("BROWSER_USE_API_KEY", "Browser Use"),
+    ("NOTTE_API_KEY", "Notte"),
     ("FAL_KEY", "FAL"))
 
 

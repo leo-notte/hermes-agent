@@ -207,7 +207,7 @@ def _local_browser_runnable(browser_cfg: dict[str, object]) -> bool:
 # kind -> (default provider, provider -> display label)
 _PROVIDER_LABELS = {
     "browser": ("local", {
-        "browserbase": "Browserbase", "browser-use": "Browser Use", "firecrawl": "Firecrawl",
+        "browserbase": "Browserbase", "browser-use": "Browser Use", "firecrawl": "Firecrawl", "notte": "Notte",
         "local": "Local browser",
     }),
     "tts": ("edge", {
@@ -363,6 +363,7 @@ def _browser_feature(
         provider = "browser-use"
     direct_browserbase = bool(get_env_value("BROWSERBASE_API_KEY") and get_env_value("BROWSERBASE_PROJECT_ID")) and not browser_gw
     direct_browser_use = _any_env("BROWSER_USE_API_KEY") and not browser_gw
+    direct_notte = _any_env("NOTTE_API_KEY") and not browser_gw
     local_available = _has_browser_harness()
     local_runnable = _local_browser_runnable(browser_cfg)
     browser_use_managed = bool(tool_enabled and local_available and managed and not direct_browser_use)
@@ -371,6 +372,7 @@ def _browser_feature(
         cloud_available = {
             "browserbase": local_available and direct_browserbase,
             "browser-use": local_available and (managed or direct_browser_use), "firecrawl": local_available and direct_firecrawl,
+            "notte": local_available and direct_notte,
         }
         current = provider if provider in cloud_available else "local"
         available = bool(cloud_available.get(current, local_runnable))

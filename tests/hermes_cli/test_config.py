@@ -708,6 +708,20 @@ class TestSanitizeEnvLines:
 class TestOptionalEnvVarsRegistry:
     """Verify that key env vars are registered in OPTIONAL_ENV_VARS."""
 
+    @pytest.mark.parametrize(
+        "key",
+        [
+            "NOTTE_PROXIES",
+            "NOTTE_MAX_DURATION_MINUTES",
+            "NOTTE_IDLE_TIMEOUT_MINUTES",
+        ],
+    )
+    def test_notte_session_settings_are_dotenv_keys(self, key):
+        from hermes_cli.config import OPTIONAL_ENV_VARS, _is_env_config_key
+
+        assert key in OPTIONAL_ENV_VARS
+        assert _is_env_config_key(key) is True
+
 
 
 

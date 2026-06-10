@@ -2843,6 +2843,22 @@ OPTIONAL_ENV_VARS = OptionalEnvVars({
         "Browser Use API key for cloud browser (optional — local browser works without this)",
         "Browser Use API key", "https://browser-use.com/",
         tools=["browser_exec"]),
+    "NOTTE_API_KEY": _tool(
+        "Notte API key for cloud browser (optional — local browser works without this)",
+        "Notte API key", "https://console.notte.cc/",
+        tools=["browser_exec"]),
+    "NOTTE_PROXIES": _tool(
+        "Notte residential proxy country (default us; false disables proxies)",
+        "Notte proxy country (e.g. us, de, false)", tools=["browser_exec"],
+        password=False, advanced=True),
+    "NOTTE_MAX_DURATION_MINUTES": _tool(
+        "Maximum duration for a Notte browser session (optional)",
+        "Notte maximum session duration in minutes", tools=["browser_exec"],
+        password=False, advanced=True),
+    "NOTTE_IDLE_TIMEOUT_MINUTES": _tool(
+        "Idle timeout for a Notte browser session (optional)",
+        "Notte idle timeout in minutes", tools=["browser_exec"],
+        password=False, advanced=True),
     "FIRECRAWL_BROWSER_TTL": _tool(
         "Firecrawl browser session TTL in seconds (optional, default 300)",
         "Browser session TTL (seconds)", tools=["browser_exec"],

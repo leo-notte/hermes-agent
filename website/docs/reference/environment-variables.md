@@ -160,6 +160,10 @@ For native Anthropic auth, Hermes prefers Claude Code's own credential files whe
 | `BROWSERBASE_API_KEY` | Browser automation ([browserbase.com](https://browserbase.com/)) |
 | `BROWSERBASE_PROJECT_ID` | Browserbase project ID |
 | `BROWSER_USE_API_KEY` | Browser Use cloud browser API key ([browser-use.com](https://browser-use.com/)) |
+| `NOTTE_API_KEY` | Notte cloud browser API key ([notte.cc](https://notte.cc/)) |
+| `NOTTE_PROXIES` | Notte residential proxy country code (default: `us`; set `false` to disable proxies) |
+| `NOTTE_MAX_DURATION_MINUTES` | Maximum duration for a Notte browser session (optional) |
+| `NOTTE_IDLE_TIMEOUT_MINUTES` | Idle timeout for a Notte browser session (optional) |
 | `FIRECRAWL_BROWSER_TTL` | Firecrawl browser session TTL in seconds (default: 300) |
 | `BROWSER_CDP_URL` | Chrome DevTools Protocol endpoint the browser tools attach to instead of launching Chromium (set via `/browser connect`, e.g. `ws://localhost:9222`; same as `browser.cdp_url`) |
 | `CAMOFOX_*` | Read only by the Camofox plugin (`hermes plugins install camofox`); core Hermes ignores them. |

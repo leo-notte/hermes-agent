@@ -439,7 +439,7 @@ BROWSER_CDP_SCHEMA: dict[str, Any] = {
         "browser tools don't cover.\n\n"
         "**Requires a reachable CDP endpoint.** Available when the user has run '/browser connect' to attach "
         "to a running Chrome, Brave, Chromium, or Edge browser, or when 'browser.cdp_url' is set in "
-        "config.yaml. Not currently wired up for cloud backends (Browserbase, Browser Use, Firecrawl) — "
+        "config.yaml. Not currently wired up for cloud backends (Browserbase, Browser Use, Firecrawl, Notte) — "
         "those expose CDP per session but live-session routing is a follow-up. If the tool is in your toolset "
         "at all, a CDP endpoint is already reachable.\n\n"
         f"**CDP method reference:** {CDP_DOCS_URL} — use an available documentation lookup or extraction "
