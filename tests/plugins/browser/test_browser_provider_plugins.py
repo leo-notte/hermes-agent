@@ -223,6 +223,63 @@ class TestNotteLifecycle:
             )
         ]
 
+    @pytest.mark.parametrize(
+        ("session_data", "expected"),
+        [
+            (
+                {"created_at": "2026-12-01T10:00:00Z", "max_duration_minutes": 15},
+                "2026-12-01T10:15:00+00:00",
+            ),
+            (
+                {"created_at": "2026-12-01T10:00:00.123456", "max_duration_minutes": 30},
+                "2026-12-01T10:30:00.123456+00:00",
+            ),
+            ({"created_at": "2026-12-01T10:00:00Z"}, None),
+            ({"max_duration_minutes": 15}, None),
+            ({"created_at": "not-a-date", "max_duration_minutes": 15}, None),
+        ],
+    )
+    def test_notte_expires_at_from_created_at_and_max_duration(
+        self, session_data: dict, expected: str | None
+    ) -> None:
+        from plugins.browser.notte.provider import _expires_at
+
+        assert _expires_at(session_data) == expected
+
+    def test_notte_session_expiry_is_honored_by_session_lifecycle(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """The returned ``expires_at`` must parse in Hermes' expiry check, so a session past
+        Notte's max duration is retired instead of reused."""
+        from datetime import datetime, timezone
+
+        from browser.session_lifecycle import session_has_expired
+        from plugins.browser.notte import provider as notte_provider
+
+        class _Response:
+            ok = True
+            status_code = 200
+
+            def json(self) -> dict:
+                return {
+                    "session_id": "sess_123",
+                    "cdp_url": "wss://api.notte.cc/sessions/sess_123/cdp",
+                    "created_at": "2026-12-01T10:00:00Z",
+                    "max_duration_minutes": 15,
+                }
+
+        monkeypatch.setenv("NOTTE_API_KEY", "key")
+        monkeypatch.setattr(notte_provider.requests, "post", lambda *a, **kw: _Response())
+
+        session = notte_provider.NotteBrowserProvider().create_session("task")
+
+        def _ts(value: str) -> float:
+            return datetime.fromisoformat(value).replace(tzinfo=timezone.utc).timestamp()
+
+        assert session["expires_at"] == "2026-12-01T10:15:00+00:00"
+        assert session_has_expired(session, now=_ts("2026-12-01T10:14:59")) is False
+        assert session_has_expired(session, now=_ts("2026-12-01T10:15:00")) is True
+
     def test_notte_create_session_redacts_token_from_error(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:

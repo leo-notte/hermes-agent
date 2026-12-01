@@ -8,6 +8,7 @@ from __future__ import annotations
 import logging
 import os
 import re
+from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
 
 import requests
@@ -45,6 +46,22 @@ def _error_body(response: requests.Response, *secrets: str) -> str:
     if stripped.startswith("<!doctype") or stripped.startswith("<html"):
         return response.reason or "HTML error response"
     return _redact_secrets(text, *secrets)
+
+
+def _expires_at(session_data: dict[str, Any]) -> Optional[str]:
+    """``created_at + max_duration_minutes`` as an ISO timestamp; None when either is missing or
+    malformed (Hermes then treats the session as having no provider deadline)."""
+    created_at = session_data.get("created_at")
+    max_duration = session_data.get("max_duration_minutes")
+    if not isinstance(created_at, str) or not isinstance(max_duration, int) or isinstance(max_duration, bool):
+        return None
+    try:
+        created = datetime.fromisoformat(created_at.strip().replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if created.tzinfo is None:
+        created = created.replace(tzinfo=timezone.utc)
+    return (created + timedelta(minutes=max_duration)).isoformat()
 
 
 class NotteBrowserProvider(CloudBrowserProvider):
@@ -128,6 +145,9 @@ class NotteBrowserProvider(CloudBrowserProvider):
             "session_name": session_id,
             "bb_session_id": session_id,
             "cdp_url": cdp_url,
+            # Notte ends the session at created_at + max_duration_minutes; reporting it lets Hermes
+            # retire the cached session instead of reusing a dead CDP endpoint.
+            "expires_at": _expires_at(session_data),
             "features": {
                 "notte": True,
                 "proxies": payload.get("proxies", False),
