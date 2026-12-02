@@ -173,6 +173,22 @@ def test_local_browser_availability_follows_engine_and_chromium(monkeypatch, har
     assert features.browser.current_provider == "Local browser"
 
 
+def test_get_nous_subscription_features_recognizes_explicit_notte(monkeypatch):
+    _stub_browser_probes(monkeypatch, harness=True, chromium=False)
+    env = {"NOTTE_API_KEY": "notte-key"}
+    monkeypatch.setattr(ns, "get_env_value", lambda name: env.get(name, ""))
+
+    features = ns.get_nous_subscription_features(
+        {"browser": {"cloud_provider": "notte"}}
+    )
+
+    assert features.browser.available is True
+    assert features.browser.active is True
+    assert features.browser.managed_by_nous is False
+    assert features.browser.direct_override is True
+    assert features.browser.current_provider == "Notte"
+
+
 def _capture_checklist(monkeypatch, *, selected_idx):
     """Patch prompt_checklist to capture its args and return chosen indices."""
     captured = {}

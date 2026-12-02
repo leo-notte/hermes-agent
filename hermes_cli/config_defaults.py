@@ -2664,8 +2664,7 @@ DEFAULT_CONFIG = {
 }
 
 
-from hermes_cli.config_defaults_env import OptionalEnvVars, _base_url, _env, _msg, _prov, _setting, _skill, _tool
-
+from hermes_cli.config_defaults_env import NOTTE_ENV_VARS, OptionalEnvVars, _base_url, _env, _msg, _prov, _setting, _skill, _tool
 
 # Optional environment variables that enhance functionality. Feeds the dashboard keys page and setup
 # checklists; category: provider|tool|skill|messaging|setting, advanced=True hides from checklists,
@@ -2843,6 +2842,7 @@ OPTIONAL_ENV_VARS = OptionalEnvVars({
         "Browser Use API key for cloud browser (optional — local browser works without this)",
         "Browser Use API key", "https://browser-use.com/",
         tools=["browser_exec"]),
+    **NOTTE_ENV_VARS,
     "FIRECRAWL_BROWSER_TTL": _tool(
         "Firecrawl browser session TTL in seconds (optional, default 300)",
         "Browser session TTL (seconds)", tools=["browser_exec"],

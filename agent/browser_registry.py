@@ -27,7 +27,7 @@ _registry.export(globals())
 
 # Auto-detect order when ``browser.cloud_provider`` is unset (historic order: Browser Use first because
 # it covers both the managed Nous gateway and the direct API key path; Browserbase as the older
-# direct-credentials fallback). Firecrawl is deliberately absent — see :func:`_resolve`.
+# direct-credentials fallback). Firecrawl and Notte are deliberately absent — see :func:`_resolve`.
 _LEGACY_PREFERENCE = ("browser-use", "browserbase")
 
 
@@ -37,7 +37,9 @@ def _resolve(configured: Optional[str]) -> Optional[BrowserProvider]:
     Intentionally NO "single-eligible shortcut" (unlike ``agent.web_search_registry._resolve``): only
     ``_LEGACY_PREFERENCE`` names are auto-eligible. Firecrawl shares its API key with the *web* extract
     plugin, so a user with ``FIRECRAWL_API_KEY`` must never be routed to a paid cloud browser without
-    setting ``browser.cloud_provider``; the same gate applies to third-party browser-provider plugins.
+    setting ``browser.cloud_provider``; the same gate applies to Notte and third-party
+    browser-provider plugins (a newly added provider must not reroute existing users just because its
+    credentials are present).
     """
     snapshot = _registry.merged()
     if configured == "local":

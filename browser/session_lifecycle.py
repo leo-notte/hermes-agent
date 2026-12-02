@@ -48,10 +48,15 @@ def _session_expiry_timestamp(session_info: dict[str, Any]) -> Optional[float]:
     return parsed.timestamp()
 
 
-def session_has_expired(session_info: dict[str, Any], *, now: Optional[float] = None) -> bool:
-    """Whether a cached session crossed its provider deadline."""
+def session_has_expired(session_info: dict[str, Any], *, now: Optional[float] = None,
+                        last_activity: Optional[float] = None) -> bool:
+    """Whether the session crossed its provider deadline or its idle limit since the last browser call."""
     expires_at = _session_expiry_timestamp(session_info)
-    return expires_at is not None and (time.time() if now is None else now) >= expires_at
+    idle_limit = session_info.get("idle_timeout_seconds")
+    current = time.time() if now is None else now
+    return (expires_at is not None and current >= expires_at) or (
+        last_activity is not None and type(idle_limit) is int and idle_limit > 0
+        and current - last_activity >= idle_limit)
 
 
 def _best_effort(label: str, fn) -> None:

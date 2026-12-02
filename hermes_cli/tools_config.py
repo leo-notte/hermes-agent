@@ -254,7 +254,7 @@ TOOL_CATEGORIES = {
     },
     "browser": {
         "name": "Browser Automation", "icon": "🌐",
-        # Cloud provider rows (Browserbase, Browser Use, Firecrawl) come from plugins.browser.<vendor> via
+        # Cloud provider rows (Browserbase, Browser Use, Firecrawl, Notte) come from plugins.browser.<vendor> via
         # _plugin_browser_providers(); only non-provider setup-flow rows live here. "Local Browser" MUST stay
         # first so a fresh install's Enter lands on the free local backend (index 0), never on the paid Nous row.
         # Lightpanda is local too (cloud_provider: local, browser.engine: lightpanda — browser_exec spawns
