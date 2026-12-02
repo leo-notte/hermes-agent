@@ -147,12 +147,36 @@ class TestIsAvailable:
 class TestNotteLifecycle:
     """Notte provider maps Hermes sessions to the Notte REST API."""
 
+    @pytest.mark.parametrize("key", [
+        "NOTTE_PROXIES", "NOTTE_MAX_DURATION_MINUTES", "NOTTE_IDLE_TIMEOUT_MINUTES",
+    ])
+    def test_notte_session_settings_are_regular_dotenv_settings(self, key):
+        from hermes_cli.config import OPTIONAL_ENV_VARS, _is_env_config_key
+        from hermes_cli.config_env_routing import is_env_setting_key
+
+        assert key in OPTIONAL_ENV_VARS
+        assert is_env_setting_key(key)
+        assert not _is_env_config_key(key)
+
+    def test_notte_settings_do_not_rotate_matching_model_keys(self, tmp_path, monkeypatch):
+        from hermes_cli.config import read_user_config_raw, set_config_value
+
+        monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+        env = tmp_path / ".env"
+        env.write_text("NOTTE_MAX_DURATION_MINUTES=15\n")
+        config = tmp_path / "config.yaml"
+        config.write_text('model:\n  api_key: "15"\n')
+
+        set_config_value("NOTTE_MAX_DURATION_MINUTES", "20")
+        assert "NOTTE_MAX_DURATION_MINUTES=20" in env.read_text()
+        assert read_user_config_raw(config)["model"]["api_key"] == "15"
+
     @pytest.mark.parametrize(
         ("configured", "expected"),
         [
-            (None, "us"),
-            ("", "us"),
-            ("de", "de"),
+            (None, [{"type": "notte", "country": "us"}]),
+            ("", [{"type": "notte", "country": "us"}]),
+            ("DE", [{"type": "notte", "country": "de"}]),
             ("true", True),
             ("false", False),
         ],
@@ -161,7 +185,7 @@ class TestNotteLifecycle:
         self,
         monkeypatch: pytest.MonkeyPatch,
         configured: str | None,
-        expected: str | bool,
+        expected: list[dict[str, str]] | bool,
     ) -> None:
         from plugins.browser.notte.provider import NotteBrowserProvider
 
@@ -169,6 +193,36 @@ class TestNotteLifecycle:
             monkeypatch.setenv("NOTTE_PROXIES", configured)
 
         assert NotteBrowserProvider()._session_payload()["proxies"] == expected
+
+    def test_notte_session_settings_follow_the_served_profile(self, monkeypatch):
+        from agent.secret_scope import reset_secret_scope, set_secret_scope
+        from plugins.browser.notte.provider import NotteBrowserProvider
+
+        monkeypatch.setenv("NOTTE_PROXIES", "us")
+        monkeypatch.setenv("NOTTE_MAX_DURATION_MINUTES", "15")
+        monkeypatch.setenv("NOTTE_IDLE_TIMEOUT_MINUTES", "3")
+        scope = set_secret_scope(
+            {"NOTTE_PROXIES": "false", "NOTTE_MAX_DURATION_MINUTES": "9", "NOTTE_IDLE_TIMEOUT_MINUTES": "2"},
+            profile_home="/served-notte",
+        )
+        try:
+            assert NotteBrowserProvider()._session_payload() == {
+                "proxies": False, "max_duration_minutes": 9, "idle_timeout_minutes": 2,
+            }
+        finally:
+            reset_secret_scope(scope)
+
+    @pytest.mark.parametrize("setting,value", [
+        ("NOTTE_PROXIES", "unrecognized"),
+        ("NOTTE_MAX_DURATION_MINUTES", "invalid"),
+        ("NOTTE_IDLE_TIMEOUT_MINUTES", "31"),
+    ])
+    def test_notte_rejects_invalid_session_settings(self, monkeypatch, setting, value):
+        from plugins.browser.notte.provider import NotteBrowserProvider
+
+        monkeypatch.setenv(setting, value)
+        with pytest.raises(ValueError, match=setting):
+            NotteBrowserProvider()._session_payload()
 
     def test_notte_create_session_posts_start_and_returns_cdp(
         self, monkeypatch: pytest.MonkeyPatch
@@ -183,6 +237,7 @@ class TestNotteLifecycle:
                 return {
                     "session_id": "sess_123",
                     "cdp_url": "wss://api.notte.cc/sessions/sess_123/cdp",
+                    "idle_timeout_minutes": 3,
                 }
 
         calls = []
@@ -207,6 +262,7 @@ class TestNotteLifecycle:
         assert session["features"]["proxies"] == "us"
         assert session["features"]["max_duration_minutes"] == 15
         assert session["features"]["idle_timeout_minutes"] == 3
+        assert session["idle_timeout_seconds"] == 180
         assert calls == [
             (
                 "https://api.example.test/sessions/start",
@@ -215,7 +271,7 @@ class TestNotteLifecycle:
                     "Content-Type": "application/json",
                 },
                 {
-                    "proxies": "us",
+                    "proxies": [{"type": "notte", "country": "us"}],
                     "max_duration_minutes": 15,
                     "idle_timeout_minutes": 3,
                 },
@@ -251,7 +307,7 @@ class TestNotteLifecycle:
     ) -> None:
         """The returned ``expires_at`` must parse in Hermes' expiry check, so a session past
         Notte's max duration is retired instead of reused."""
-        from datetime import datetime, timezone
+        from datetime import UTC, datetime
 
         from browser.session_lifecycle import session_has_expired
         from plugins.browser.notte import provider as notte_provider
@@ -274,7 +330,7 @@ class TestNotteLifecycle:
         session = notte_provider.NotteBrowserProvider().create_session("task")
 
         def _ts(value: str) -> float:
-            return datetime.fromisoformat(value).replace(tzinfo=timezone.utc).timestamp()
+            return datetime.fromisoformat(value).replace(tzinfo=UTC).timestamp()
 
         assert session["expires_at"] == "2026-12-01T10:15:00+00:00"
         assert session_has_expired(session, now=_ts("2026-12-01T10:14:59")) is False
@@ -305,6 +361,42 @@ class TestNotteLifecycle:
         message = str(exc_info.value)
         assert secret not in message
         assert "[REDACTED]" in message
+
+    @pytest.mark.parametrize("setting,value", [
+        ("NOTTE_API_URL", "http://api.example.test"),
+        ("NOTTE_API_KEY", "synthetic\nkey"),
+    ])
+    def test_notte_rejects_insecure_credentials_before_request(self, monkeypatch, setting, value):
+        from unittest.mock import Mock
+
+        from plugins.browser.notte import provider as notte_provider
+
+        monkeypatch.setenv("NOTTE_API_KEY", "key")
+        monkeypatch.setenv(setting, value)
+        post = Mock()
+        monkeypatch.setattr(notte_provider.requests, "post", post)
+
+        with pytest.raises(ValueError, match=setting) as exc:
+            notte_provider.NotteBrowserProvider().create_session("task")
+
+        assert value not in str(exc.value)
+        post.assert_not_called()
+
+    def test_notte_does_not_log_unredacted_request_exception(self, monkeypatch):
+        import traceback
+        from unittest.mock import Mock
+
+        from plugins.browser.notte import provider as notte_provider
+
+        secret = "synthetic-notte-key"
+        monkeypatch.setenv("NOTTE_API_KEY", secret)
+        post = Mock(side_effect=notte_provider.requests.RequestException(f"Request failed for {secret}"))
+        monkeypatch.setattr(notte_provider.requests, "post", post)
+
+        with pytest.raises(RuntimeError, match="REDACTED") as exc:
+            notte_provider.NotteBrowserProvider().create_session("task")
+
+        assert secret not in "".join(traceback.format_exception(exc.value))
 
     def test_notte_close_session_deletes_stop(
         self, monkeypatch: pytest.MonkeyPatch

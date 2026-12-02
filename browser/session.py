@@ -318,13 +318,13 @@ def _reuse_or_evict(cache_key: str) -> Optional[dict[str, Any]]:
     from browser import session_lifecycle as _lifecycle
     with _cleanup_lock:
         existing = _active_sessions.get(cache_key)
+        last_activity = _session_last_activity.get(cache_key)
     if existing is None:
         return None
-    if not _lifecycle.session_has_expired(existing) and not _backend_dead(existing):
+    if not _lifecycle.session_has_expired(existing, last_activity=last_activity) and not _backend_dead(existing):
         return existing
     logger.info("Replacing expired or dead browser session for %s", cache_key)
     _lifecycle.cleanup_single_session(cache_key)
-    _lifecycle.update_session_activity(cache_key)  # teardown dropped the entry; track the replacement
     with _cleanup_lock:
         replacement = _active_sessions.get(cache_key)  # another thread may already have rebuilt it
     return replacement if replacement is not None and replacement is not existing else None
@@ -346,8 +346,8 @@ def get_session_info(cache_key: Optional[str] = None) -> dict[str, Any]:
     from browser.session_cdp import ensure_cdp_supervisor, live_cdp_generation
     key = cache_key or "default"
     _lifecycle.start_cleanup_thread()
-    _lifecycle.update_session_activity(key)
     reused = _reuse_or_evict(key)
+    _lifecycle.update_session_activity(key)
     if reused is not None:
         return reused
 
@@ -378,6 +378,7 @@ def get_session_info(cache_key: Optional[str] = None) -> dict[str, Any]:
     # browsers are attached by browser_exec per call under the task id.
     if not (session_info.get("features") or {}).get("local"):
         ensure_cdp_supervisor(key)
+    _lifecycle.update_session_activity(key)  # provisioning time does not count toward the idle limit
     return session_info
 
 

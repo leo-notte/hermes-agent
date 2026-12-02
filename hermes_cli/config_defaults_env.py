@@ -115,3 +115,19 @@ def _base_url(name, prompt_name=None):
     """Provider ``*_BASE_URL`` override entry (advanced, not a secret)."""
     prompt = f"{prompt_name or name} base URL (leave empty for default)"
     return _prov(f"{name} base URL override", prompt, None, password=False)
+
+
+NOTTE_ENV_VARS = {
+    "NOTTE_API_KEY": _tool(
+        "Notte API key for cloud browser (optional — local browser works without this)",
+        "Notte API key", "https://console.notte.cc/", tools=["browser_exec"]),
+    "NOTTE_PROXIES": _tool(
+        "Notte residential proxy country (default us; false disables proxies)",
+        "Notte proxy country (e.g. us, de, false)", tools=["browser_exec"], password=False, advanced=True),
+    "NOTTE_MAX_DURATION_MINUTES": _tool(
+        "Maximum duration for a Notte browser session (optional)",
+        "Notte maximum session duration in minutes", tools=["browser_exec"], password=False, advanced=True),
+    "NOTTE_IDLE_TIMEOUT_MINUTES": _tool(
+        "Idle timeout for a Notte browser session (optional)",
+        "Notte idle timeout in minutes", tools=["browser_exec"], password=False, advanced=True),
+}

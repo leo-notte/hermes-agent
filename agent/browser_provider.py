@@ -13,6 +13,7 @@ regardless of provider::
         "bb_session_id": str,       # provider session ID (for close/cleanup)
         "cdp_url": str,             # CDP websocket URL
         "expires_at": str,          # optional provider-authoritative ISO timestamp
+        "idle_timeout_seconds": int, # optional provider idle limit since the last browser call
         "features": dict,           # feature flags that were enabled
         "external_call_id": str,    # optional, managed-gateway billing key
     }

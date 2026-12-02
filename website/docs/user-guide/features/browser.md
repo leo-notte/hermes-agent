@@ -255,15 +255,16 @@ NOTTE_API_KEY=***
 # Optional: residential proxy country (default: us; set false to disable proxies)
 NOTTE_PROXIES=us
 
-# Optional: session limits
+# Optional: session limits in minutes (maximum allowed values are 1440 and 30)
 NOTTE_MAX_DURATION_MINUTES=15
 NOTTE_IDLE_TIMEOUT_MINUTES=3
 ```
 
 Get your API key at [console.notte.cc](https://console.notte.cc), then select **Notte** in `hermes tools` → Browser Automation.
+For a custom Notte API endpoint, set `NOTTE_API_URL` to its HTTPS URL.
 
 :::note Selecting the provider
-The `.env` keys above supply **credentials only**. The active browser is chosen by the `browser.cloud_provider` selection written by `hermes tools` → Browser Automation (`local`, `browserbase`, `browser-use`, `firecrawl`, `notte`, or `nous` for the Nous Subscription; provider plugins add their own names). Once a selection exists, adding or removing a key does not switch providers — and a selected provider with a missing key errors with guidance to run `hermes tools` instead of silently rerouting. Never-configured setups still autodetect from available credentials.
+The `.env` keys above supply credentials and provider settings. Use `hermes tools` → Browser Automation to set `browser.cloud_provider`. Without a selection, Hermes checks for Browser Use credentials first and Browserbase credentials second. Select Notte or Firecrawl explicitly.
 :::
 
 Cloud sessions consume provider credits. Hermes releases them when the

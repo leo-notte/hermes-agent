@@ -2,6 +2,8 @@
 
 from unittest.mock import Mock
 
+import pytest
+
 from plugins.browser.browser_use import provider as browser_use_provider
 from browser import session as bs
 from browser import session_cloud as bs_cloud
@@ -61,13 +63,18 @@ def test_live_cloud_session_is_reused(monkeypatch):
     provider.create_session.assert_not_called()
 
 
-def test_expired_cloud_session_is_replaced_without_reusing_dead_cdp(monkeypatch):
+@pytest.mark.parametrize(
+    "deadline",
+    [{"expires_at": "2020-01-01T00:05:00Z"}, {"expires_at": "2999-01-01T00:05:00Z", "idle_timeout_seconds": 60}],
+    ids=["max-duration", "idle-timeout"],
+)
+def test_expired_cloud_session_is_replaced_without_reusing_dead_cdp(monkeypatch, deadline):
     _isolate_browser_state(monkeypatch)
     bs._active_sessions["task-1"] = {
         "session_name": "expired",
         "bb_session_id": "browser-session-old",
         "cdp_url": "ws://browser-use.example/devtools/browser/old",
-        "expires_at": "2020-01-01T00:05:00Z",
+        **deadline,
     }
     bs._session_last_activity["task-1"] = 1.0
 
